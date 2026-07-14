@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>娜娜福清潔日記</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#FFFDF0',
+                            100: '#FFFBE6',
+                            400: '#FCD34D',
+                            500: '#F59E0B', // 娜娜福芒果金
+                            600: '#D97706',
+                        },
+                        charcoal: {
+                            900: '#111827', // 深炭黑色
+                        },
+                        bgMain: '#FAFAF8' // 乾淨白灰色
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif; background-color: #FAFAF8; }
+        .gold-glow { box-shadow: 0 4px 20px -2px rgba(245, 158, 11, 0.15); }
+        .focus-gold:focus { outline: 2px solid #F59E0B; border-color: transparent; }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+    <header class="bg-white border-b border-brand-100 py-4 px-6 sticky top-0 z-40 gold-glow">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-brand-500 rounded-full flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-sparkles text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wider text-gray-900">娜娜福清潔日記</h1>
+                    <p class="text-xs text-gray-500">記錄每一次的清潔，讓店裡永遠保持乾淨清爽。
+清潔完成後點選「標記為已清潔」，填上日期與名字就完成囉。</p>
+                </div>
+            </div>
+            <div class="flex gap-2 bg-gray-100 p-1 rounded-xl">
+                <button onclick="switchPage('main')" id="btn-page-main" class="px-4 py-2 rounded-lg font-medium text-sm transition bg-brand-500 text-white shadow-sm">
+                    <i class="fa-solid fa-house-chimney mr-1"></i> 首頁
+                </button>
+                <button onclick="switchPage('history')" id="btn-page-history" class="px-4 py-2 rounded-lg font-medium text-sm transition text-gray-600 hover:text-brand-500">
+                    <i class="fa-solid fa-list-check mr-1"></i> 清潔總覽
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+        
+        <div id="danger-alert-bar" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm animate-pulse">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-circle-exclamation text-red-500 text-xl"></i>
+                    <div>
+                        <span class="font-bold text-red-800">清潔提醒通知：</span>
+                        <span class="text-red-700 text-sm" id="danger-alert-text">目前有項目已逾期，請儘速指派人員前往清潔！</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-main" class="space-y-6">
+            <section class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm text-center">
+                    <p class="text-xs text-gray-500 font-medium">所有項目</p>
+                    <p class="text-2xl font-bold text-gray-800 mt-1" id="stat-all">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm text-center border-l-4 border-l-red-500">
+                    <p class="text-xs text-red-500 font-medium">待清潔 (逾期)</p>
+                    <p class="text-2xl font-bold text-red-600 mt-1" id="stat-overdue">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm text-center border-l-4 border-l-amber-500">
+                    <p class="text-xs text-amber-600 font-medium">即將到期</p>
+                    <p class="text-2xl font-bold text-amber-600 mt-1" id="stat-warning">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm text-center border-l-4 border-l-green-500">
+                    <p class="text-xs text-green-600 font-medium">狀態良好</p>
+                    <p class="text-2xl font-bold text-green-600 mt-1" id="stat-good">0</p>
+                </div>
+                <div class="bg-brand-50 p-4 rounded-2xl border border-brand-100 shadow-sm text-center col-span-2 md:col-span-1">
+                    <p class="text-xs text-brand-600 font-medium">累積紀錄數</p>
+                    <p class="text-2xl font-bold text-brand-600 mt-1" id="stat-total-logs">0</p>
+                </div>
+            </section>
+
+            <div class="space-y-8">
+                <section>
+                    <div class="flex justify-between items-center mb-4 border-b border-gray-200 pb-2">
+                        <h2 class="text-lg font-bold flex items-center gap-2"><span class="text-green-500">⸜♡⸝</span> 每週清潔項目</h2>
+                        <span class="text-xs bg-green-50 text-green-700 font-medium px-2.5 py-1 rounded-full border border-green-200" id="badge-count-weekly">有 0 項待清</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="container-weekly"></div>
+                </section>
+
+                <section>
+                    <div class="flex justify-between items-center mb-4 border-b border-gray-200 pb-2">
+                        <h2 class="text-lg font-bold flex items-center gap-2"><span class="text-amber-500">⸜♡⸝</span> 每月清潔項目</h2>
+                        <span class="text-xs bg-amber-50 text-amber-700 font-medium px-2.5 py-1 rounded-full border border-amber-200" id="badge-count-monthly">有 0 項待清</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="container-monthly"></div>
+                </section>
+
+                <section>
+                    <div class="flex justify-between items-center mb-4 border-b border-gray-200 pb-2">
+                        <h2 class="text-lg font-bold flex items-center gap-2"><span class="text-pink-500">⸜♡⸝</span> 廁所固定清潔</h2>
+                        <span class="text-xs bg-pink-50 text-pink-700 font-medium px-2.5 py-1 rounded-full border border-pink-200" id="badge-count-toilet">有 0 項待清</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="container-toilet"></div>
+                </section>
+            </div>
+        </div>
+
+        <div id="page-history" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">全部清潔紀錄總覽</h2>
+                        <p class="text-sm text-gray-500 mt-1">店長核對、稽核與盤點店內所有項目的歷史數據</p>
+                    </div>
+                    <button onclick="dangerClearAll()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium text-sm rounded-xl transition shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-trash-can-arrow-up"></i> 重置所有資料 (需密碼)
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto border border-gray-100 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider border-b border-gray-100">
+                                <th class="py-3 px-4">清潔項目</th>
+                                <th class="py-3 px-4">清潔類型</th>
+                                <th class="py-3 px-4">清潔日期</th>
+                                <th class="py-3 px-4">執行負責人</th>
+                                <th class="py-3 px-4 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="global-history-table" class="text-sm divide-y divide-gray-50">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-charcoal-900 text-gray-400 text-sm py-8 px-6 mt-12 border-t-4 border-brand-500">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-3">
+                <span class="text-white font-bold tracking-widest text-lg border-l-4 border-brand-500 pl-3">娜娜福善化店</span>
+            </div>
+            <div class="text-center md:text-right">
+                <p class="text-xs text-gray-500">
+                    &copy; 2026 娜娜福善化店. All Rights Reserved.
+                </p>
+                <p class="text-[10px] text-gray-600 mt-1">本網頁支援 LocalStorage 機制。可自由打包上傳至雲端空間部署。</p>
+            </div>
+        </div>
+    </footer>
+
+    <div id="modal-clean" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl border border-gray-100">
+            <h3 class="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-circle-check text-brand-500"></i> 紀錄清潔日誌
+            </h3>
+            <p class="text-xs text-gray-500 mb-4" id="modal-project-title">項目：</p>
+            <form id="form-clean" onsubmit="submitCleanForm(event)" class="space-y-4">
+                <input type="hidden" id="modal-project-id">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">清潔日期</label>
+                    <input type="date" id="input-date" required class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus-gold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">執行人員姓名</label>
+                    <input type="text" id="input-name" placeholder="請輸入您的名字" required class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus-gold">
+                </div>
+                <div class="flex gap-2 justify-end pt-2">
+                    <button type="button" onclick="closeModal('modal-clean')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 font-medium text-sm rounded-xl transition">取消</button>
+                    <button type="submit" class="px-5 py-2 bg-brand-500 hover:bg-brand-600 text-white font-medium text-sm rounded-xl transition shadow-md">完成</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-history" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl border border-gray-100 max-h-[80vh] flex flex-col">
+            <div class="flex justify-between items-start border-b border-gray-100 pb-3 mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900" id="history-modal-title">項目清潔歷史</h3>
+                    <p class="text-xs text-gray-500 mt-1">追溯該項目的所有清潔紀錄</p>
+                </div>
+                <button onclick="closeModal('modal-history')" class="text-gray-400 hover:text-gray-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="overflow-y-auto flex-grow space-y-2 pr-1" id="history-modal-list">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // 【店長專屬防護密碼】 您可以在這裡任意更換成您想要的密碼
+        const ADMIN_PASSWORD = 'syuan';
+
+        // 初始化設定項目與週期
+        const DEFAULT_ITEMS = [
+            // ✿ 每週清潔 
+            { id: 'w1', name: '咖啡機', type: 'weekly', period: 7 },
+            { id: 'w2', name: '封膜機鐵環', type: 'weekly', period: 7 },
+            { id: 'w3', name: '騎樓及櫃檯風扇', type: 'weekly', period: 7 },
+            { id: 'w4', name: '冷氣濾網(夏季)', type: 'weekly', period: 7 },
+            { id: 'w5', name: '冰箱底部', type: 'weekly', period: 7 },
+            // ✿ 每月清潔 
+            { id: 'm1', name: '店內玻璃', type: 'monthly', period: 30 },
+            { id: 'm2', name: '廚房掛扇及立扇', type: 'monthly', period: 30 },
+            { id: 'm3', name: '前後冰箱散熱器', type: 'monthly', period: 30 },
+            { id: 'm4', name: '冰鎮機散熱器', type: 'monthly', period: 30 },
+            { id: 'm5', name: '冷氣濾網(冬季)', type: 'monthly', period: 30 },
+            // ✿ 廁所清潔 
+            { id: 't1', name: '廁所', type: 'toilet', period: 15 }
+        
+        ];
+
+        let items = JSON.parse(localStorage.getItem('nnf_items')) || DEFAULT_ITEMS;
+        let logs = JSON.parse(localStorage.getItem('nnf_logs')) || DEFAULT_LOGS;
+
+        // 計算天數差差距
+        function getDaysDiff(targetDateStr) {
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const target = new Date(targetDateStr);
+            target.setHours(0,0,0,0);
+            const diffTime = today - target;
+            return Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        // 分頁切換
+        function switchPage(page) {
+            if(page === 'main') {
+                document.getElementById('page-main').classList.remove('hidden');
+                document.getElementById('page-history').classList.add('hidden');
+                document.getElementById('btn-page-main').className = "px-4 py-2 rounded-lg font-medium text-sm transition bg-brand-500 text-white shadow-sm";
+                document.getElementById('btn-page-history').className = "px-4 py-2 rounded-lg font-medium text-sm transition text-gray-600 hover:text-brand-500";
+            } else {
+                document.getElementById('page-main').classList.add('hidden');
+                document.getElementById('page-history').classList.remove('hidden');
+                document.getElementById('btn-page-main').className = "px-4 py-2 rounded-lg font-medium text-sm transition text-gray-600 hover:text-brand-500";
+                document.getElementById('btn-page-history').className = "px-4 py-2 rounded-lg font-medium text-sm transition bg-brand-500 text-white shadow-sm";
+                renderGlobalHistory();
+            }
+        }
+
+        // 計算狀態並渲染三大看板
+        function updateDashboard() {
+            localStorage.setItem('nnf_items', JSON.stringify(items));
+            localStorage.setItem('nnf_logs', JSON.stringify(logs));
+
+            document.getElementById('container-weekly').innerHTML = '';
+            document.getElementById('container-monthly').innerHTML = '';
+            document.getElementById('container-toilet').innerHTML = '';
+
+            let statOverdue = 0, statWarning = 0, statGood = 0;
+            let waitWeekly = 0, waitMonthly = 0, waitToilet = 0;
+
+            items.forEach(item => {
+                const itemLogs = logs.filter(l => l.itemId === item.id).sort((a,b) => new Date(b.date) - new Date(a.date));
+                const lastLog = itemLogs[0];
+
+                let status = 'overdue';
+                let statusText = '狀態：未清潔';
+                let daysAgoText = '無紀錄';
+                let lastWhoWhen = '尚未有歷史紀錄';
+                let badgeColor = 'bg-red-100 text-red-700';
+                let ringColor = 'border-l-red-500';
+
+                if (lastLog) {
+                    const daysAgo = getDaysDiff(lastLog.date);
+                    daysAgoText = `${daysAgo} 天前`;
+                    lastWhoWhen = `${lastLog.name} 於 ${lastLog.date} 清的`;
+                    
+                    const daysLeft = item.period - daysAgo;
+
+                    if (daysLeft < 0) {
+                        status = 'overdue';
+                        statusText = `逾期 ${Math.abs(daysLeft)} 天`;
+                        badgeColor = 'bg-red-100 text-red-700';
+                        ringColor = 'border-l-red-500';
+                    } else if (daysLeft <= 2) {
+                        status = 'warning';
+                        statusText = `即將到期 (剩 ${daysLeft} 天)`;
+                        badgeColor = 'bg-amber-100 text-amber-700';
+                        ringColor = 'border-l-amber-500';
+                    } else {
+                        status = 'good';
+                        statusText = `還有 ${daysLeft} 天`;
+                        badgeColor = 'bg-green-100 text-green-700';
+                        ringColor = 'border-l-green-500';
+                    }
+                } else {
+                    // 全新無紀錄視同逾期待清
+                    status = 'overdue';
+                }
+
+                if (status === 'overdue') {
+                    statOverdue++;
+                    if (item.type === 'weekly') waitWeekly++;
+                    if (item.type === 'monthly') waitMonthly++;
+                    if (item.type === 'toilet') waitToilet++;
+                } else if (status === 'warning') {
+                    statWarning++;
+                } else {
+                    statGood++;
+                }
+
+                const cardHtml = `
+                    <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm border-l-4 ${ringColor} flex flex-col justify-between space-y-4 hover:shadow-md transition">
+                        <div>
+                            <div class="flex justify-between items-start gap-2">
+                                <h3 class="font-bold text-gray-900 tracking-wide">${item.name}</h3>
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${badgeColor}">${statusText}</span>
+                            </div>
+                            <div class="flex items-center gap-4 text-xs text-gray-400 mt-2">
+                                <span><i class="fa-solid fa-user-clock mr-1"></i>${daysAgoText}</span>
+                            </div>
+                            <p class="text-xs text-gray-500 bg-gray-50 px-3 py-2 rounded-xl mt-3 border border-gray-100/50">
+                                <span class="text-gray-400">上次：</span>${lastWhoWhen}
+                            </p>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                            <button onclick="openHistoryModal('${item.id}', '${item.name}')" class="text-xs font-semibold text-brand-500 hover:text-brand-600 transition">
+                                全部 ${itemLogs.length} 筆
+                            </button>
+                            <button onclick="openCleanModal('${item.id}', '${item.name}')" class="px-3 py-1.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-medium rounded-xl shadow-sm transition">
+                                標記為已清潔
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                if (item.type === 'weekly') document.getElementById('container-weekly').innerHTML += cardHtml;
+                if (item.type === 'monthly') document.getElementById('container-monthly').innerHTML += cardHtml;
+                if (item.type === 'toilet') document.getElementById('container-toilet').innerHTML += cardHtml;
+            });
+
+            // 寫入儀表板數字
+            document.getElementById('stat-all').innerText = items.length;
+            document.getElementById('stat-overdue').innerText = statOverdue;
+            document.getElementById('stat-warning').innerText = statWarning;
+            document.getElementById('stat-good').innerText = statGood;
+            document.getElementById('stat-total-logs').innerText = logs.length;
+
+            // 各區右上角提示
+            document.getElementById('badge-count-weekly').innerText = `有 ${waitWeekly} 項待清`;
+            document.getElementById('badge-count-monthly').innerText = `有 ${waitMonthly} 項待清`;
+            document.getElementById('badge-count-toilet').innerText = `有 ${waitToilet} 項待清`;
+
+            // 逾期通知欄動態顯隱
+            const alertBar = document.getElementById('danger-alert-bar');
+            if (statOverdue > 0) {
+                alertBar.classList.remove('hidden');
+                document.getElementById('danger-alert-text').innerText = `目前店內共有 ${statOverdue} 項清潔項目已逾期，請店長與同伴儘速指派清潔！`;
+            } else {
+                alertBar.classList.add('hidden');
+            }
+        }
+
+        // 開啟清潔輸入視窗
+        function openCleanModal(id, name) {
+            document.getElementById('modal-project-id').value = id;
+            document.getElementById('modal-project-title').innerText = `項目：${name}`;
+            document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('input-name').value = '';
+            document.getElementById('modal-clean').classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // 提交清潔紀錄
+        function submitCleanForm(e) {
+            e.preventDefault();
+            const itemId = document.getElementById('modal-project-id').value;
+            const date = document.getElementById('input-date').value;
+            const name = document.getElementById('input-name').value.trim();
+
+            if(!date || !name) return;
+
+            logs.push({
+                logId: 'log_' + Date.now() + Math.random().toString(36).substr(2, 5),
+                itemId: itemId,
+                date: date,
+                name: name
+            });
+
+            closeModal('modal-clean');
+            updateDashboard();
+            if(!document.getElementById('page-history').classList.contains('hidden')) renderGlobalHistory();
+        }
+
+        // 彈出單一項目的所有歷史與刪除
+        function openHistoryModal(itemId, itemName) {
+            document.getElementById('history-modal-title').innerText = `${itemName}`;
+            const itemLogs = logs.filter(l => l.itemId === itemId).sort((a,b) => new Date(b.date) - new Date(a.date));
+            const container = document.getElementById('history-modal-list');
+            container.innerHTML = '';
+
+            if (itemLogs.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-400 text-center py-6">尚無清潔歷史紀錄</p>`;
+            } else {
+                itemLogs.forEach(l => {
+                    container.innerHTML += `
+                        <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-100 text-sm">
+                            <div>
+                                <span class="font-bold text-gray-800">${l.name}</span>
+                                <span class="text-xs text-gray-400 ml-2">於 ${l.date} 完成</span>
+                            </div>
+                            <button onclick="deleteLogWithAuth('${l.logId}', true, '${itemId}', '${itemName}')" class="text-gray-400 hover:text-red-500 p-1 transition">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('modal-history').classList.remove('hidden');
+        }
+
+        // 🛡️ 權限核心保護：輸入正確密碼才能刪除紀錄
+        function deleteLogWithAuth(logId, fromSubModal = false, itemId = '', itemName = '') {
+            const password = prompt('🔑 本操作涉及紀錄修正，請輸入店長安全密碼：');
+            if (password === null) return; // 使用者關閉視窗
+            
+            if (password === ADMIN_PASSWORD ) {
+                logs = logs.filter(l => l.logId !== logId);
+                updateDashboard();
+                
+                if (fromSubModal) {
+                    openHistoryModal(itemId, itemName);
+                } else {
+                    renderGlobalHistory();
+                }
+                alert('✨ 紀錄已成功刪除。');
+            } else {
+                alert('❌ 密碼錯誤！您不具備刪除此項紀錄的權限。');
+            }
+        }
+
+        // 渲染店長大清單總覽頁
+        function renderGlobalHistory() {
+            const tbody = document.getElementById('global-history-table');
+            tbody.innerHTML = '';
+
+            const sortedLogs = [...logs].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+            if(sortedLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400 text-sm">目前資料庫沒有任何清潔紀錄。</td></tr>`;
+                return;
+            }
+
+            sortedLogs.forEach(l => {
+                const parentItem = items.find(i => i.id === l.itemId) || { name: '未知項目', type: 'weekly' };
+                let typeBadge = '';
+                if(parentItem.type === 'weekly') typeBadge = '<span class="text-green-600 bg-green-50 px-2 py-0.5 rounded text-xs border border-green-100">每週</span>';
+                if(parentItem.type === 'monthly') typeBadge = '<span class="text-amber-600 bg-amber-50 px-2 py-0.5 rounded text-xs border border-amber-100">每月</span>';
+                if(parentItem.type === 'toilet') typeBadge = '<span class="text-pink-600 bg-pink-50 px-2 py-0.5 rounded text-xs border border-pink-100">🌸 15天</span>';
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50/50 transition">
+                        <td class="py-3 px-4 font-bold text-gray-800">${parentItem.name}</td>
+                        <td class="py-3 px-4">${typeBadge}</td>
+                        <td class="py-3 px-4 text-gray-600 font-mono">${l.date}</td>
+                        <td class="py-3 px-4 text-gray-700 font-medium">${l.name}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="deleteLogWithAuth('${l.logId}', false)" class="text-gray-400 hover:text-red-500 transition px-2 py-1">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // 店長一鍵初始化清空
+        function dangerClearAll() {
+            const password = prompt('🚨 注意：這將會清除「全店所有」累積的歷史清潔數據。請輸入密碼以利核對：');
+            if (password === null) return;
+            
+            if (password === ADMIN_PASSWORD) {
+                localStorage.removeItem('nnf_items');
+                localStorage.removeItem('nnf_logs');
+                items = DEFAULT_ITEMS;
+                logs = DEFAULT_LOGS;
+                updateDashboard();
+                renderGlobalHistory();
+                alert('資料庫已成功重置回初始預設狀態！');
+            } else {
+                alert('❌ 密碼不正確，系統防護機制已拒絕此次要求。');
+            }
+        }
+
+        // 初始化加載
+        updateDashboard();
+    </script>
+</body>
+</html>
